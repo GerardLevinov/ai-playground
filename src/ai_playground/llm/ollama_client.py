@@ -1,4 +1,5 @@
 import httpx
+from pydantic import BaseModel, ValidationError
 
 from ai_playground.config import Settings, get_settings
 
@@ -26,6 +27,27 @@ class OllamaClient:
             "prompt": prompt,
             "stream": False,
         }
+        return self._post_generate(payload)
+
+    def generate_structured[T: BaseModel](
+        self, prompt: str, schema: type[T], model: str | None = None
+    ) -> T:
+        payload = {
+            "model": model or self.settings.ollama_model,
+            "prompt": prompt,
+            "stream": False,
+            "format": schema.model_json_schema(),
+            "options": {"temperature": 0},
+        }
+        raw = self._post_generate(payload)
+        try:
+            return schema.model_validate_json(raw)
+        except ValidationError as e:
+            raise OllamaError(
+                f"Model output did not match {schema.__name__}: {e}"
+            ) from e
+
+    def _post_generate(self, payload: dict) -> str:
         try:
             response = self._http.post("/api/generate", json=payload)
             response.raise_for_status()
