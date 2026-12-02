@@ -1,8 +1,9 @@
+import json
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
+
 import httpx
 from pydantic import BaseModel, ValidationError
-
-import json
-from collections.abc import Iterator
 
 from ai_playground.config import Settings, get_settings
 
@@ -49,16 +50,17 @@ class OllamaClient:
             raise OllamaError(
                 f"Model output did not match {schema.__name__}: {e}"
             ) from e
+
     def stream(self, prompt: str, model: str | None = None) -> Iterator[str]:
         payload = {
             "model": model or self.settings.ollama_model,
             "prompt": prompt,
             "stream": True,
         }
-        try:
+        with self._translate_errors():
             with self._http.stream("POST", "/api/generate", json=payload) as response:
                 if response.is_error:
-                    response.read()  # in streaming mode the body isn't loaded yet
+                    response.read()
                 response.raise_for_status()
                 for line in response.iter_lines():
                     if not line:
@@ -67,23 +69,17 @@ class OllamaClient:
                     yield chunk["response"]
                     if chunk.get("done"):
                         break
-        except httpx.ConnectError as e:
-            raise OllamaError(
-                f"Cannot reach Ollama at {self.settings.ollama_base_url}. Is it running?"
-            ) from e
-        except httpx.TimeoutException as e:
-            raise OllamaError(
-                f"Ollama did not respond within {self.settings.ollama_timeout}s"
-            ) from e
-        except httpx.HTTPStatusError as e:
-            raise OllamaError(
-                f"Ollama returned {e.response.status_code}: {e.response.text}"
-            ) from e
 
     def _post_generate(self, payload: dict) -> str:
-        try:
+        with self._translate_errors():
             response = self._http.post("/api/generate", json=payload)
             response.raise_for_status()
+        return response.json()["response"]
+
+    @contextmanager
+    def _translate_errors(self) -> Generator[None]:
+        try:
+            yield
         except httpx.ConnectError as e:
             raise OllamaError(
                 f"Cannot reach Ollama at {self.settings.ollama_base_url}. Is it running?"
@@ -96,4 +92,3 @@ class OllamaClient:
             raise OllamaError(
                 f"Ollama returned {e.response.status_code}: {e.response.text}"
             ) from e
-        return response.json()["response"]
