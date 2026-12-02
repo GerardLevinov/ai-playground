@@ -11,6 +11,36 @@ from ai_playground.config import Settings, get_settings
 class OllamaError(Exception):
     """Raised when Ollama can't be reached or returns an error."""
 
+NANOSECONDS = 1_000_000_000
+
+
+class GenerationStats(BaseModel):
+    total_duration: int = 0
+    load_duration: int = 0
+    prompt_eval_count: int = 0
+    prompt_eval_cached_count: int = 0
+    prompt_eval_duration: int = 0
+    eval_count: int = 0
+    eval_duration: int = 0
+
+    @property
+    def load_seconds(self) -> float:
+        return self.load_duration / NANOSECONDS
+
+    @property
+    def total_seconds(self) -> float:
+        return self.total_duration / NANOSECONDS
+
+    @property
+    def tokens_per_second(self) -> float:
+        if self.eval_duration == 0:
+            return 0.0
+        return self.eval_count / (self.eval_duration / NANOSECONDS)
+
+
+class StreamChunk(BaseModel):
+    text: str
+    stats: GenerationStats | None = None
 
 class OllamaClient:
     def __init__(
@@ -51,7 +81,9 @@ class OllamaClient:
                 f"Model output did not match {schema.__name__}: {e}"
             ) from e
 
-    def stream(self, prompt: str, model: str | None = None) -> Iterator[str]:
+    def stream_chunks(
+        self, prompt: str, model: str | None = None
+    ) -> Iterator[StreamChunk]:
         payload = {
             "model": model or self.settings.ollama_model,
             "prompt": prompt,
@@ -65,10 +97,18 @@ class OllamaClient:
                 for line in response.iter_lines():
                     if not line:
                         continue
-                    chunk = json.loads(line)
-                    yield chunk["response"]
-                    if chunk.get("done"):
+                    data = json.loads(line)
+                    done = data.get("done", False)
+                    yield StreamChunk(
+                        text=data["response"],
+                        stats=GenerationStats.model_validate(data) if done else None,
+                    )
+                    if done:
                         break
+
+    def stream(self, prompt: str, model: str | None = None) -> Iterator[str]:
+        for chunk in self.stream_chunks(prompt, model):
+            yield chunk.text
 
     def _post_generate(self, payload: dict) -> str:
         with self._translate_errors():

@@ -55,3 +55,17 @@ def test_stream_raises_ollama_error_when_unreachable():
 
     with pytest.raises(OllamaError, match="Cannot reach Ollama"):
         list(make_client(handler).stream("hi"))
+
+def test_stream_chunks_final_chunk_carries_stats():
+    body = (
+        '{"response": "Hi", "done": false}\n'
+        '{"response": "", "done": true, "eval_count": 50, "eval_duration": 500000000}\n'
+    )
+    client = make_client(lambda request: httpx.Response(200, content=body))
+
+    chunks = list(client.stream_chunks("hi"))
+
+    assert chunks[0].stats is None
+    assert chunks[-1].stats is not None
+    assert chunks[-1].stats.eval_count == 50
+    assert chunks[-1].stats.tokens_per_second == 100.0
