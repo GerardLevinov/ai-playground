@@ -54,7 +54,13 @@ class OllamaClient:
             timeout=httpx.Timeout(self.settings.ollama_timeout, connect=5.0),
             transport=transport,
         )
-
+    def embed(self, texts: list[str], model: str = "nomic-embed-text") -> list[list[float]]:
+        payload = {"model": model, "input": texts}
+        with self._translate_errors():
+            response = self._http.post("/api/embed", json=payload)
+            response.raise_for_status()
+        return response.json()["embeddings"]
+    
     def generate(self, prompt: str, model: str | None = None) -> str:
         payload = {
             "model": model or self.settings.ollama_model,
