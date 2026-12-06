@@ -1,12 +1,5 @@
-import math
-
 from ai_playground.llm.ollama_client import OllamaClient
-
-
-def cosine(a: list[float], b: list[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b))
-    return dot / (math.hypot(*a) * math.hypot(*b))
-
+from ai_playground.search import search
 
 PAST_INCIDENTS = [
     "RDS instance is under heavy processor load",
@@ -20,29 +13,22 @@ PAST_INCIDENTS = [
 ]
 
 NEW_ALERT = "Postgres is running out of available connections"
+MIN_SCORE = 0.60
 
 client = OllamaClient()
 
 doc_vectors = client.embed(["search_document: " + text for text in PAST_INCIDENTS])
 query_vector = client.embed(["search_query: " + NEW_ALERT])[0]
 
-scores = [
-    (cosine(query_vector, vector), text)
-    for vector, text in zip(doc_vectors, PAST_INCIDENTS)
-]
-
-MIN_SCORE = 0.65
-
-scores.sort(reverse=True)
-
-relevant = [(score, text) for score, text in scores[:3] if score >= MIN_SCORE]
-
 print(f"New alert: {NEW_ALERT}\n")
-if not relevant:
-    print("No relevant past incidents found")
-else:
-    for score, text in relevant:
-        print(f"{score:.3f}  {text}")
 
-for score, text in scores[:3]:
-    print(f"{score:.3f}  {text}")
+print("All top 3 (no threshold):")
+for result in search(query_vector, doc_vectors, PAST_INCIDENTS, top_k=3):
+    print(f"  {result.score:.3f}  {result.text}")
+
+print(f"\nRelevant (min_score={MIN_SCORE}):")
+relevant = search(query_vector, doc_vectors, PAST_INCIDENTS, top_k=3, min_score=MIN_SCORE)
+if not relevant:
+    print("  No relevant past incidents found")
+for result in relevant:
+    print(f"  {result.score:.3f}  {result.text}")
