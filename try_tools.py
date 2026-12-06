@@ -57,9 +57,20 @@ TOOLS = [
     }
 ]
 
-question = "Postgres is running out of available connections. Have we seen this before?"
-messages = [{"role": "user", "content": question}]
+question = "The deployment is slow today, is it related to something we saw before?"
 
+SYSTEM_PROMPT = (
+    "You are an assistant for a NOC team. "
+    "Answer only from the results of the search_incidents tool. "
+    "If the tool returns no results, say that no similar incidents were found. "
+    "You can only search past incidents. Do not offer or claim to do anything else, "
+    "such as logging incidents or gathering more details."
+)
+
+messages = [
+    {"role": "system", "content": SYSTEM_PROMPT},
+    {"role": "user", "content": question},
+]
 # Step 1: ask the model, giving it the tool
 reply = client.chat(messages, tools=TOOLS)
 messages.append(reply)
