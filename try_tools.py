@@ -1,3 +1,4 @@
+import json
 import math
 
 from ai_playground.llm.ollama_client import OllamaClient
@@ -33,14 +34,50 @@ def search_incidents(query: str) -> list[str]:
         for vector, text in zip(doc_vectors, PAST_INCIDENTS)
     ]
     scored.sort(reverse=True)
-
-
     return [text for score, text in scored[:3] if score >= MIN_SCORE]
 
 
-for query in [
-    "Postgres running out of connections",
-    "Postgres is running out of available connections",
-    "The coffee machine in the office is broken",
-]:
-    print(query, "->", search_incidents(query))
+TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "search_incidents",
+            "description": "Search past incidents similar to a given alert text",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "The alert text to search for",
+                    }
+                },
+                "required": ["query"],
+            },
+        },
+    }
+]
+
+question = "Postgres is running out of available connections. Have we seen this before?"
+messages = [{"role": "user", "content": question}]
+
+# Step 1: ask the model, giving it the tool
+reply = client.chat(messages, tools=TOOLS)
+messages.append(reply)
+
+tool_calls = reply.get("tool_calls", [])
+if not tool_calls:
+    print(reply["content"])
+else:
+    # Step 2: run each tool the model asked for
+    for call in tool_calls:
+        name = call["function"]["name"]
+        args = call["function"]["arguments"]
+        print(f"Model asked for: {name}({args})")
+        result = search_incidents(args["query"])
+        messages.append(
+            {"role": "tool", "tool_name": name, "content": json.dumps(result)}
+        )
+
+    # Step 3: let the model answer using the tool results
+    final = client.chat(messages, tools=TOOLS)
+    print(final["content"])
