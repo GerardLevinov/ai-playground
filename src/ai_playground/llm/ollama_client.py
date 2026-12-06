@@ -60,6 +60,24 @@ class OllamaClient:
             response = self._http.post("/api/embed", json=payload)
             response.raise_for_status()
         return response.json()["embeddings"]
+
+    def chat(
+        self,
+        messages: list[dict],
+        tools: list[dict] | None = None,
+        model: str | None = None,
+    ) -> dict:
+        payload = {
+            "model": model or self.settings.ollama_model,
+            "messages": messages,
+            "stream": False,
+        }
+        if tools:
+            payload["tools"] = tools
+        with self._translate_errors():
+            response = self._http.post("/api/chat", json=payload)
+            response.raise_for_status()
+        return response.json()["message"]
     
     def generate(self, prompt: str, model: str | None = None) -> str:
         payload = {
