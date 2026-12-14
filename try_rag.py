@@ -6,12 +6,7 @@ from ai_playground.llm.ollama_client import OllamaClient
 from ai_playground.rag import answer_question
 
 QUESTIONS = [
-    # answerable
-    "Postgres is refusing new connections, what should I check?",
-    # partial: the phone number is probably not in the runbooks
-    "The server is running out of disk space. What should I do, and what is the on-call phone number?",
-    # not answerable
-    "How do I bake a chocolate cake?",
+    "Who can access the database?",
 ]
 
 client = OllamaClient()
