@@ -53,7 +53,7 @@ def answer_question(
     question: str,
     client: RagClient,
     *,
-    top_k: int = 3,
+    top_k: int = 4,
     min_score: float = MIN_SCORE,
 ) -> Answer:
     hits = retrieve(index, question, client, top_k=top_k, min_score=min_score)

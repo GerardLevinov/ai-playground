@@ -50,3 +50,28 @@ for number, question in UNANSWERABLE:
     hits = retrieve(index, question, client, top_k=1, min_score=MIN_SCORE)
     result = f"{hits[0].score:.3f} {hits[0].chunk.source} - {hits[0].chunk.section}" if hits else "nothing"
     print(f"Q{number}: {result}")
+
+
+    
+
+# --- Threshold calibration ---
+answerable = [
+    (retrieve(index, question, client, top_k=4, min_score=0.0), source, section)
+    for _, question, source, section in EXPECTED
+]
+unanswerable = [
+    retrieve(index, question, client, top_k=1, min_score=0.0)
+    for _, question in UNANSWERABLE
+]
+
+print("\nThreshold calibration")
+for threshold in [0.55, 0.58, 0.60, 0.62, 0.64, 0.66]:
+    ranks = [
+        find_rank([h for h in hits if h.score >= threshold], source, section)
+        for hits, source, section in answerable
+    ]
+    blocked = sum(1 for hits in unanswerable if hits[0].score < threshold)
+    print(
+        f"{threshold:.2f}  hit@3={hit_rate(ranks, 3):.2f}  "
+        f"hit@4={hit_rate(ranks, 4):.2f}  blocked={blocked}/{len(unanswerable)}"
+    )
