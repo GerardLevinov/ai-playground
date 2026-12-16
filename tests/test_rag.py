@@ -54,3 +54,29 @@ def test_model_can_say_not_found():
     client = FakeClient([1.0, 0.0], reply=NOT_FOUND)
     result = answer_question(make_index(), "disk vendor phone", client)
     assert not result.found
+
+    
+
+def test_no_hits_returns_low_confidence_candidates():
+    client = FakeClient([1.0, 2.0])  # closer to cpu.md than to disk.md
+    result = answer_question(make_index(), "something vague", client, min_score=0.95)
+    data = result.to_dict()
+    assert data["match"] is False
+    assert data["reason"] == "below_threshold"
+    assert [item["source"] for item in data["low_confidence"]] == ["cpu.md", "disk.md"]
+    assert client.calls == []
+
+
+def test_found_answer_to_dict_lists_sources():
+    client = FakeClient([1.0, 0.0], reply="Delete old logs.")
+    data = answer_question(make_index(), "disk full", client).to_dict()
+    assert data["match"] is True
+    assert data["sources"] == [{"source": "disk.md", "section": "Mitigation", "score": 1.0}]
+
+    
+
+def test_model_declined_reason():
+    client = FakeClient([1.0, 0.0], reply=NOT_FOUND)
+    data = answer_question(make_index(), "disk vendor phone", client).to_dict()
+    assert data["reason"] == "model_declined"
+    assert [item["source"] for item in data["low_confidence"]] == ["disk.md"]

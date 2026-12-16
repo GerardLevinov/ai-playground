@@ -1,10 +1,11 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from ai_playground.index import Embedder, Hit, Index, retrieve
 
 NOT_FOUND = "NOT_FOUND"
 MIN_SCORE = 0.60
+MAX_CANDIDATES = 3
 
 SYSTEM_PROMPT = f"""You are an assistant for a NOC team.
 Answer the question using only the Context you are given. Do not use any other knowledge.
@@ -22,14 +23,39 @@ class RagClient(Embedder, Protocol):
     ) -> dict: ...
 
 
+def hit_to_dict(hit: Hit) -> dict:
+    return {
+        "source": hit.chunk.source,
+        "section": hit.chunk.section,
+        "score": round(hit.score, 3),
+    }
+
+
 @dataclass(frozen=True)
 class Answer:
     text: str
     hits: list[Hit]  # the chunks the model was given
+    candidates: list[Hit] = field(default_factory=list)  # closest chunks below the threshold
 
     @property
     def found(self) -> bool:
         return not self.text.startswith(NOT_FOUND)
+
+    def to_dict(self) -> dict:
+        if self.found:
+            return {
+                "match": True,
+                "answer": self.text,
+                "sources": [hit_to_dict(hit) for hit in self.hits],
+            }
+        # hits exist only if the model was called, so they tell us who said no.
+        reason = "model_declined" if self.hits else "below_threshold"
+        low_confidence = self.candidates or self.hits
+        return {
+            "match": False,
+            "reason": reason,
+            "low_confidence": [hit_to_dict(hit) for hit in low_confidence],
+        }
 
 
 def build_context(hits: list[Hit]) -> str:
@@ -56,8 +82,9 @@ def answer_question(
     top_k: int = 4,
     min_score: float = MIN_SCORE,
 ) -> Answer:
-    hits = retrieve(index, question, client, top_k=top_k, min_score=min_score)
+    closest = retrieve(index, question, client, top_k=top_k, min_score=0.0)
+    hits = [hit for hit in closest if hit.score >= min_score]
     if not hits:
-        return Answer(NOT_FOUND, [])
+        return Answer(NOT_FOUND, [], closest[:MAX_CANDIDATES])
     message = client.chat(build_messages(question, hits))
     return Answer(message["content"].strip(), hits)
