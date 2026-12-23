@@ -46,18 +46,19 @@ I kept 0.60: for a NOC engineer who checks sources, hiding an existing answer is
 
 ## Evaluating the answers (LLM-as-a-judge)
 
-Five generated answers were graded by hand on faithfulness, citation and completeness *before* looking at any judge score. Then a judge was built and compared against the hand grades.
+Five generated answers were graded *before* looking at any judge score: faithfulness and citation by me, completeness by Claude (an AI assistant). Then a judge was built and compared against these reference grades.
 
-- **Judge v1** (one prompt, three criteria, same model as the generator): 11/15 agreement with the hand grades. It missed an invented sentence in one answer, which is the worst kind of error for a faithfulness check.
+- **Judge v1** (one prompt, three criteria, same model as the generator): 11/15 agreement with the reference grades. It missed an invented sentence in one answer, which is the worst kind of error for a faithfulness check.
 - **Faithfulness v2.** The model splits the answer into claims and quotes the context sentence that supports each one; **code** then checks that the quote really exists in the context. This removed the dependence on the model's own verdict. It reached 5/5 after four iterations; each iteration fixed a loophole found in the previous one (for example, the model labelling an invented claim as "information is missing").
 
-The 5/5 is optimistic: the judge was tuned and measured on the same 5 questions. The plan is to treat them as a tuning set and test the frozen judge on 10 unseen questions.
+The 5/5 is optimistic: the judge was tuned and measured on the same 5 questions. They are therefore treated as a tuning set, and the frozen judge was tested separately on unseen questions (below).
 
 ### Judge on unseen questions
 
 The judge was frozen, then run on 10 questions it was not tuned on.
-The 3 unanswerable questions all returned NOT_FOUND. The other 7 were graded
-by Claude before the judge ran; Gerard confirmed the two borderline cases.
+The 3 unanswerable questions all returned NOT_FOUND (the retrieval threshold had
+been calibrated on these questions, so this is not an independent test). The other
+7 were graded by Claude before the judge ran; I confirmed the two borderline cases.
 
 | Check | Agreement |
 |---|---|
