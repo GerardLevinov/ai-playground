@@ -53,6 +53,25 @@ Five generated answers were graded by hand on faithfulness, citation and complet
 
 The 5/5 is optimistic: the judge was tuned and measured on the same 5 questions. The plan is to treat them as a tuning set and test the frozen judge on 10 unseen questions.
 
+### Judge on unseen questions
+
+The judge was frozen, then run on 10 questions it was not tuned on.
+The 3 unanswerable questions all returned NOT_FOUND. The other 7 were graded
+by Claude before the judge ran; Gerard confirmed the two borderline cases.
+
+| Check | Agreement |
+|---|---|
+| Faithfulness v1 (single prompt) | 6/7 |
+| Faithfulness v2 (claims + quote check) | 5/7 |
+| Citation | 7/7 |
+| Completeness | 4/7 |
+
+Only one answer contained an unsupported claim. v2 caught it, with 2 false
+alarms; v1 missed it by scoring every answer as faithful. No answer had a wrong
+citation, so 7/7 does not show that the judge can detect one. Completeness is
+not reliable yet. v2 is useful for flagging answers for human review, not as a
+final verdict.
+
 ## Limitations
 
 - The judge uses the same model that wrote the answers (self-preference is possible and untested).
