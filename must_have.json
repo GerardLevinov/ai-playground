@@ -1,0 +1,47 @@
+[
+  {
+    "question": "There are errors after a new release, what can I do?",
+    "items": [
+      "Compare error logs before and after the release",
+      "Check configuration changes, environment variables and database migrations",
+      "Send the findings to the on-call developer",
+      "Propose an abort or a rollback, and run it only after consulting the on-call developer",
+      "If there was a database migration, confirm that the old version works with the new schema",
+      "If customers are affected, open an incident and notify the owning team"
+    ]
+  },
+  {
+    "question": "I got an alert that database X is at 90% cpu usage, how long should I wait before paging someone?",
+    "items": [
+      "Wait 5 minutes to see whether CPU goes down",
+      "Investigate which query or event caused it",
+      "If CPU does not go down, page the database's on-call developer",
+      "Page immediately if customers are affected"
+    ]
+  },
+  {
+    "question": "One query is burning all the CPU right now, what can I do about it?",
+    "items": [
+      "Check for an unusual query at the time of the alert",
+      "Send the findings to the on-call developer",
+      "Do not cancel the query without their approval"
+    ]
+  },
+  {
+    "question": "I cleaned what I could and the disk is still filling up, who do I call?",
+    "items": [
+      "Page the infrastructure on-call",
+      "Send them the findings"
+    ]
+  },
+  {
+    "question": "Postgres is out of connections, how do I free them and what should max_connections be set to?",
+    "items": [
+      "Check pg_stat_activity by state and application_name",
+      "Send the findings to the on-call developer",
+      "Terminate idle in transaction sessions only after consulting the on-call developer",
+      "If the pool size changed, roll it back only after consulting the on-call developer",
+      "Do not raise max_connections as a first step, and consult the on-call developer about its value"
+    ]
+  }
+]

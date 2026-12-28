@@ -10,4 +10,4 @@ Use df -h to find the full volume and du -sh to find the largest directories. Co
 Compress or remove old logs after confirming the retention policy. Run docker image prune to remove unused images. Never delete database files by hand.
 
 ## Escalation
-Page the infrastructure on-call if usage is above 95% and still growing.
+If the disk keeps filling after cleanup and shows no sign of going down, page the infrastructure on-call, even below 95%. Send them your findings.

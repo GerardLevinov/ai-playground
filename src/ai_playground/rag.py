@@ -10,9 +10,9 @@ MAX_CANDIDATES = 3
 SYSTEM_PROMPT = f"""You are an assistant for a NOC team.
 Answer the question using only the Context you are given. Do not use any other knowledge.
 For every answer, cite the source file and section, for example: [disk-space.md - Mitigation].
+Before each mitigation step, state the diagnosis step from the Context that leads to it, if there is one.
 If the Context does not contain the answer, reply with exactly: {NOT_FOUND}
-If the Context answers only part of the question, answer that part and say what is missing."""
-
+"""
 
 class RagClient(Embedder, Protocol):
     def chat(
